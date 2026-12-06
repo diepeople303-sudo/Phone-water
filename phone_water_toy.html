@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1426">
+<title>手機裡有水｜體感小玩具</title>
+<style>
+:root{--water:#42c8f5;--water2:#168bd5;--glass:#b9e9ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f4f8ff;background:radial-gradient(circle at 50% 12%,#263d65,#0b1426 68%);display:flex;justify-content:center}
+main{width:min(100%,520px);padding:24px 0 34px;text-align:center}
+h1{font-size:25px;margin:5px 0 8px}
+p{color:#b9c9df;font-size:14px;line-height:1.55;margin:0 0 16px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+button{border:0;border-radius:14px;padding:14px 10px;font-size:15px;font-weight:700;background:#70d9ff;color:#092039}
+button.alt{background:#304866;color:#f5f8ff}
+.scene{height:440px;display:grid;place-items:center;perspective:900px;overflow:hidden}
+.phone{height:390px;width:205px;border:7px solid #d9e7f3;border-radius:39px;background:linear-gradient(135deg,#20334e,#101c30);box-shadow:0 25px 60px #0009, inset 0 0 0 2px #6b829d;position:relative;overflow:hidden;transform-style:preserve-3d;transition:transform .08s linear}
+.screen{position:absolute;inset:9px;border-radius:28px;overflow:hidden;background:linear-gradient(#18304c,#0d213b)}
+.notch{position:absolute;z-index:5;top:8px;left:50%;transform:translateX(-50%);width:75px;height:19px;border-radius:0 0 13px 13px;background:#091321}
+.water{position:absolute;left:-35%;width:170%;height:125%;bottom:-45%;background:linear-gradient(180deg,#71e5ff 0%,#35b8ed 28%,#137bc4 100%);border-radius:44% 48% 0 0;transform-origin:50% 0;transition:transform .09s linear,bottom .09s linear;box-shadow:inset 0 12px 20px #d4f7ff55}
+.water:before,.water:after{content:"";position:absolute;left:-8%;width:116%;height:38px;border-radius:50%;background:#a5f1ff88;top:-15px;filter:blur(2px)}
+.water:after{top:8px;left:5%;width:90%;height:17px;background:#e1fbff55}
+.bubble{position:absolute;border-radius:50%;background:#d9faff88;border:1px solid #fff8;box-shadow:inset -2px -3px 5px #1684b8aa;animation:float 4s ease-in-out infinite}
+.b1{width:12px;height:12px;left:25%;bottom:28%;animation-delay:-1s}.b2{width:8px;height:8px;left:68%;bottom:48%;animation-delay:-2.4s}.b3{width:17px;height:17px;left:47%;bottom:18%;animation-delay:-.7s}.b4{width:6px;height:6px;left:79%;bottom:30%;animation-delay:-3s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}
+.glint{position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#ffffff12 42%,transparent 55%);pointer-events:none}
+.reading{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:4px 0 12px}
+.pill{background:#1b2d49;border:1px solid #3a5476;border-radius:999px;padding:8px 12px;font-size:13px;color:#c8d9ed;font-variant-numeric:tabular-nums}
+.hint{font-size:12px;color:#91a8c5;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>💧 手機裡有水</h1>
+  <p>把手機左右、前後傾斜，看看水面跟著晃動！<br>也可以不用感測器，直接拖曳下方手機來玩。</p>
+  <div class="actions">
+    <button id="enable">啟用陀螺儀</button>
+    <button class="alt" id="reset">水面歸零</button>
+  </div>
+  <div class="reading">
+    <span class="pill" id="gx">左右：0°</span>
+    <span class="pill" id="by">前後：0°</span>
+    <span class="pill" id="state">手動／待命</span>
+  </div>
+  <div class="scene" id="scene">
+    <div class="phone" id="phone" aria-label="可拖曳傾斜的手機">
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="water" id="water">
+          <i class="bubble b1"></i><i class="bubble b2"></i><i class="bubble b3"></i><i class="bubble b4"></i>
+        </div>
+        <div class="glint"></div>
+      </div>
+    </div>
+  </div>
+  <p class="hint" id="hint">提示：用手指在手機上左右／上下拖曳，也能讓水流動。</p>
+</main>
+<script>
+(() => {
+ const phone=document.getElementById('phone'), water=document.getElementById('water');
+ const gx=document.getElementById('gx'), by=document.getElementById('by'), state=document.getElementById('state'), hint=document.getElementById('hint');
+ let x=0,y=0,drag=false,lastX=0,lastY=0;
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function draw(){
+   const xx=clamp(x,-45,45), yy=clamp(y,-45,45);
+   gx.textContent='左右：'+xx.toFixed(0)+'°';
+   by.textContent='前後：'+yy.toFixed(0)+'°';
+   phone.style.transform=`rotateZ(${-xx*.32}deg) rotateX(${yy*.28}deg) rotateY(${xx*.18}deg)`;
+   water.style.transform=`rotate(${-xx*.8}deg)`;
+   water.style.bottom=(-45 + yy*.48)+'%';
+ }
+ function orientation(e){
+   if(drag)return;
+   if(Number.isFinite(e.gamma))x=clamp(e.gamma,-45,45);
+   if(Number.isFinite(e.beta))y=clamp(e.beta,-45,45);
+   state.textContent='陀螺儀運作中';
+   draw();
+ }
+ document.getElementById('enable').addEventListener('click',async()=>{
+   if(!('DeviceOrientationEvent' in window)){hint.textContent='這個瀏覽器不支援方向感測器，仍可用手指拖曳玩。';return;}
+   try{
+     if(typeof DeviceOrientationEvent.requestPermission==='function'){
+       const p=await DeviceOrientationEvent.requestPermission();
+       if(p!=='granted'){hint.textContent='未取得權限；可以改用手指拖曳。';return;}
+     }
+     window.addEventListener('deviceorientation',orientation,true);
+     state.textContent='等待感測器…';
+     hint.textContent='已啟用感測器。左右、前後傾斜手機，水面會跟著移動。';
+   }catch(e){hint.textContent='啟用失敗，請用 iPhone Safari 並確認感測器權限。';}
+ });
+ document.getElementById('reset').addEventListener('click',()=>{x=0;y=0;draw();state.textContent='已歸零';});
+ phone.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;phone.setPointerCapture(e.pointerId);state.textContent='手動拖曳中';});
+ phone.addEventListener('pointermove',e=>{if(!drag)return;x=clamp(x+(e.clientX-lastX)*.55,-45,45);y=clamp(y+(e.clientY-lastY)*.55,-45,45);lastX=e.clientX;lastY=e.clientY;draw();});
+ const end=()=>{drag=false;}; phone.addEventListener('pointerup',end);phone.addEventListener('pointercancel',end);
+ draw();
+})();
+</script>
+</body>
+</html>
